@@ -5,6 +5,7 @@
     "src-tauri/gen",
     "worker/.wrangler",
     "coverage",
-    ".betterleaks.toml"
+    ".betterleaks.toml",
+    "src-tauri/tauri.conf.json"
   ]
 }
