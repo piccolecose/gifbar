@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.4](https://github.com/piccolecose/gifbar/compare/v2.3.3...v2.3.4) (2026-12-18)
+
+
+### CI/CD
+
+* fix format gate, upgrade deps, add dependabot config, pin e2e security deps ([#330](https://github.com/piccolecose/gifbar/issues/330)) ([a6e41f7](https://github.com/piccolecose/gifbar/commit/a6e41f7b682f057112873a06193a25b49703a2c5))
+
 ## [2.3.3](https://github.com/piccolecose/gifbar/compare/v2.3.2...v2.3.3) (2026-11-25)
 
 
