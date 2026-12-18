@@ -48,8 +48,7 @@ pub fn run() {
             // Build the tray icon using the icon embedded at compile time
             let tray_icon = Image::from_bytes(include_bytes!("../icons/tray-icon.png"))?;
             let _tray = TrayIconBuilder::new()
-                .icon(tray_icon)
-                .icon_as_template(true)
+                .icon_templated(tray_icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {

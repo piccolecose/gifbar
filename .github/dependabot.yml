@@ -1,0 +1,38 @@
+# Dependabot opens PRs whose commits GitHub signs itself, which satisfies the
+# org's required-signatures rule. Do NOT push to, rebase or amend a Dependabot
+# branch by hand: a local commit is unsigned, the rule then blocks the merge,
+# and Dependabot refuses to rebase a branch that was edited. Use
+# `@dependabot recreate` instead, and squash-merge from the GitHub UI.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/worker", "/e2e"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
