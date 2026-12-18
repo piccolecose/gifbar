@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import App from "./App.svelte";
 import { trending, search } from "./lib/gif-api.js";
+import { invoke } from "@tauri-apps/api/core";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 vi.mock("./lib/gif-api.js", () => ({
   trending: vi.fn(),
@@ -14,6 +16,12 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: vi.fn(() => Promise.resolve()),
+}));
+
+const { hide } = vi.hoisted(() => ({ hide: vi.fn() }));
+
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ hide }),
 }));
 
 const gif = (id) => ({
@@ -67,15 +75,36 @@ describe("App", () => {
     expect(imgs[0]).toHaveAttribute("src", "https://example.com/p/c.gif");
   });
 
-  it("shows Copied! after a copy and clears it after 1.5s", async () => {
+  it("shows Copied! after a copy, then hides the window and clears it", async () => {
     trending.mockResolvedValue([gif("a")]);
     render(App);
 
     await fireEvent.click(await screen.findByRole("img"));
     expect(await screen.findByText("Copied!")).toBeInTheDocument();
+    expect(hide).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(screen.queryByText("Copied!")).not.toBeInTheDocument(), {
-      timeout: 2500,
-    });
+    await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText("Copied!")).not.toBeInTheDocument());
+  });
+
+  it("still hides the window when the copy falls back to the link", async () => {
+    trending.mockResolvedValue([gif("a")]);
+    invoke.mockRejectedValueOnce(new Error("no clipboard"));
+    render(App);
+
+    await fireEvent.click(await screen.findByRole("img"));
+
+    await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
+    expect(writeText).toHaveBeenCalledWith("https://example.com/o/a.gif");
+  });
+
+  it("hides the window when Escape is pressed", async () => {
+    trending.mockResolvedValue([gif("a")]);
+    render(App);
+    await screen.findByRole("img");
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(hide).toHaveBeenCalledTimes(1);
   });
 });

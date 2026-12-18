@@ -2,7 +2,10 @@
   import SearchBar from "./lib/SearchBar.svelte";
   import GifGrid from "./lib/GifGrid.svelte";
   import Spinner from "./lib/Spinner.svelte";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { trending, search } from "./lib/gif-api.js";
+
+  const COPIED_HIDE_DELAY_MS = 400;
 
   let gifs = $state([]);
   let loading = $state(true);
@@ -31,12 +34,19 @@
   function handleCopied(id) {
     copiedId = id;
     setTimeout(() => {
+      getCurrentWindow().hide();
       copiedId = null;
-    }, 1500);
+    }, COPIED_HIDE_DELAY_MS);
+  }
+
+  function handleKeydown(event) {
+    if (event.key === "Escape") getCurrentWindow().hide();
   }
 
   loadTrending();
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <div class="container">
   <SearchBar onsearch={handleSearch} />
