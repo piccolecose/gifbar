@@ -16,7 +16,7 @@
       "glob": "15.0.0"
     },
     "basic-ftp": "6.2.4",
-    "minimatch": "11.0.5",
+    "minimatch": "11.0.7",
     "serialize-javascript": "7.1.3"
   }
 }
