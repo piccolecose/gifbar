@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: https://*.giphy.com https://*.tenor.com https://media.tenor.com https://media1.tenor.com; connect-src 'self' https://*.workers.dev https://github.com https://objects.githubusercontent.com; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; img-src 'self' data: https://*.giphy.com https://*.tenor.com https://media.tenor.com https://media1.tenor.com; connect-src 'self' https://*.workers.dev; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   },
   "plugins": {

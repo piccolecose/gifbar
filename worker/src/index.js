@@ -9,6 +9,8 @@ const TENOR_BASE = "https://tenor.googleapis.com/v2";
 // keeps the shared upstream keys inside the free tier.
 const CACHE_SECONDS = 300;
 
+const MAX_QUERY_LENGTH = 100;
+
 const app = new Hono();
 
 app.use("/*", cors({ origin: "*", allowMethods: ["GET"] }));
@@ -124,7 +126,7 @@ app.get("/trending", async (c) => {
 });
 
 app.get("/search", async (c) => {
-  const q = (c.req.query("q") || "").trim();
+  const q = (c.req.query("q") || "").trim().slice(0, MAX_QUERY_LENGTH);
   const limit = clampLimit(c.req.query("limit"));
   const half = Math.ceil(limit / 2);
   if (!q) {

@@ -153,4 +153,14 @@ describe("gif proxy worker", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(gifs.every((g) => g.source === "tenor")).toBe(true);
   });
+
+  it("caps the search query length sent upstream", async () => {
+    bothProvidersOk();
+
+    await app.request(`/search?q=${"a".repeat(500)}`, {}, env);
+
+    const urls = fetch.mock.calls.map(([u]) => new URL(u.toString()));
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) expect(u.searchParams.get("q")).toHaveLength(100);
+  });
 });
