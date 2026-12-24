@@ -18,7 +18,7 @@ function normalizeGiphy(gif) {
     id: `giphy-${gif.id}`,
     title: gif.title || "",
     preview: gif.images?.fixed_width_small?.url ?? "",
-    original: gif.images?.original?.url ?? "",
+    original: gif.images?.downsized?.url ?? gif.images?.original?.url ?? "",
     source: "giphy",
   };
 }

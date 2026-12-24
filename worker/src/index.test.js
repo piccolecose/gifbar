@@ -10,6 +10,7 @@ const giphyBody = {
       title: "Funny cat",
       images: {
         original: { url: "https://media.giphy.com/original/1.gif" },
+        downsized: { url: "https://media.giphy.com/downsized/1.gif" },
         fixed_width_small: { url: "https://media.giphy.com/small/1.gif" },
       },
     },
@@ -54,6 +55,22 @@ beforeEach(() => {
 });
 
 describe("gif proxy worker", () => {
+  it("falls back to the original giphy rendition when downsized is missing", async () => {
+    const body = structuredClone(giphyBody);
+    delete body.data[0].images.downsized;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) =>
+        String(url).includes("giphy") ? Response.json(body) : Response.json({ results: [] }),
+      ),
+    );
+
+    const res = await app.request("/trending", {}, env);
+    const { gifs } = await res.json();
+
+    expect(gifs[0].original).toBe("https://media.giphy.com/original/1.gif");
+  });
+
   it("normalizes and interleaves both providers", async () => {
     bothProvidersOk();
 
@@ -66,7 +83,7 @@ describe("gif proxy worker", () => {
         id: "giphy-1",
         title: "Funny cat",
         preview: "https://media.giphy.com/small/1.gif",
-        original: "https://media.giphy.com/original/1.gif",
+        original: "https://media.giphy.com/downsized/1.gif",
         source: "giphy",
       },
       {
