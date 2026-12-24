@@ -173,7 +173,7 @@ jobs:
       # false in the committed config, so this needs no secrets at all and
       # therefore passes on Dependabot PRs, which cannot read them.
       - name: Build bundles
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
