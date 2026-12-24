@@ -78,4 +78,44 @@ describe("App", () => {
       timeout: 2500,
     });
   });
+  it("keeps the newest search results when an older search finishes last", async () => {
+    trending.mockResolvedValue([gif("a")]);
+    let resolveSlow;
+    search.mockImplementationOnce(() => new Promise((r) => (resolveSlow = r)));
+    search.mockResolvedValueOnce([gif("new")]);
+    render(App);
+    await screen.findAllByRole("img");
+
+    const input = screen.getByPlaceholderText("Search for GIFs...");
+    await fireEvent.input(input, { target: { value: "old" } });
+    await fireEvent.keyDown(input, { key: "Enter" });
+    await fireEvent.input(input, { target: { value: "new" } });
+    await fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() =>
+      expect(screen.getAllByRole("img")[0]).toHaveAttribute("src", "https://example.com/p/new.gif"),
+    );
+
+    resolveSlow([gif("old")]);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(screen.getAllByRole("img")[0]).toHaveAttribute("src", "https://example.com/p/new.gif");
+  });
+
+  it("restarts the Copied! timer when a second GIF is copied", async () => {
+    trending.mockResolvedValue([gif("a"), gif("b")]);
+    render(App);
+    const imgs = await screen.findAllByRole("img");
+
+    vi.useFakeTimers();
+    try {
+      await fireEvent.click(imgs[0]);
+      await vi.advanceTimersByTimeAsync(1000);
+      await fireEvent.click(imgs[1]);
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(screen.getByText("Copied!")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
