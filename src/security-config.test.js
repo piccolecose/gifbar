@@ -19,6 +19,10 @@ describe("webview security config", () => {
   });
 
   it("grants the page only the permissions it calls", () => {
-    expect(capability.permissions).toEqual(["core:default", "clipboard-manager:allow-write-text"]);
+    expect(capability.permissions).toEqual([
+      "core:default",
+      "clipboard-manager:allow-write-text",
+      "core:window:allow-hide",
+    ]);
   });
 });

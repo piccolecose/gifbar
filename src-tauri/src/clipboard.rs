@@ -354,18 +354,20 @@ mod platform {
 
     pub fn write_gif_to_clipboard(path: &Path, url: &str) -> Result<(), ClipboardError> {
         // X11 and Wayland selections are served on demand by the owning
-        // process rather than pushed to a shared buffer, so arboard can only
-        // offer what it holds. HTML plus the URL is what it supports; the
-        // downloaded file still exists on disk for the user to attach.
-        let _ = path;
+        // process, and each arboard `set` replaces the previous one, so only
+        // one flavour fits. A file list (`text/uri-list`) lets chat apps
+        // attach the animated GIF. Plain-text targets get the path, not the URL.
+        let _ = url;
         let mut cb =
             arboard::Clipboard::new().map_err(|e| ClipboardError::Clipboard(e.to_string()))?;
-        cb.set_html(super::html_snippet(url), Some(url.to_string()))
+        cb.set()
+            .file_list(&[path])
             .map_err(|e| ClipboardError::Clipboard(e.to_string()))?;
         Ok(())
     }
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 /// HTML flavour. The remote URL rather than the local file, because a rich-text
 /// target that receives HTML will fetch and embed it, and a `file://` src would
 /// break the moment the message left this machine.
