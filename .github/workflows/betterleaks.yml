@@ -14,7 +14,7 @@ jobs:
     name: betterleaks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install betterleaks
         run: |
           set -euo pipefail
@@ -57,7 +57,7 @@ jobs:
           exit $rc
       - name: Upload betterleaks report
         if: always() && hashFiles('betterleaks-report.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: betterleaks-report
           path: betterleaks-report.json

@@ -11,20 +11,25 @@
   let loading = $state(true);
   let copiedId = $state(null);
   let error = $state(null);
+  let latestLoad = 0;
+  let copiedTimer;
 
   // The API client throws rather than swallowing failures, so the one place
   // that can actually show the user something is here.
   async function load(fetcher) {
+    const id = ++latestLoad;
     loading = true;
     error = null;
     try {
-      gifs = await fetcher();
+      const result = await fetcher();
+      if (id === latestLoad) gifs = result;
     } catch (e) {
+      if (id !== latestLoad) return;
       console.error(e);
       gifs = [];
       error = "Couldn't reach the GIF service. Check your connection.";
     } finally {
-      loading = false;
+      if (id === latestLoad) loading = false;
     }
   }
 
@@ -33,7 +38,8 @@
 
   function handleCopied(id) {
     copiedId = id;
-    setTimeout(() => {
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
       getCurrentWindow().hide();
       copiedId = null;
     }, COPIED_HIDE_DELAY_MS);
@@ -61,9 +67,7 @@
     <GifGrid {gifs} {copiedId} oncopied={handleCopied} />
   {/if}
 
-  <footer class="attribution">
-    Powered by GIPHY & Tenor
-  </footer>
+  <footer class="attribution">Powered by GIPHY & Tenor</footer>
 </div>
 
 <style>
