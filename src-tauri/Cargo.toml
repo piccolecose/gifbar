@@ -24,7 +24,7 @@ thiserror = "2"
 url = "2"
 # rustls rather than the platform TLS stack, so the Linux build does not need
 # libssl-dev at package time.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 
 # Native clipboard access. The cross-platform crates only accept decoded RGBA,
 # which loses GIF animation, so each platform gets its own pasteboard code.
