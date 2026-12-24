@@ -45,6 +45,8 @@ pub enum ClipboardError {
     Clipboard(String),
     #[error("refusing to download from {0}")]
     UntrustedUrl(String),
+    #[error("downloaded file is not a GIF")]
+    NotAGif,
 }
 
 /// Hosts the GIF providers actually serve media from. The URL arrives from the
@@ -70,6 +72,17 @@ fn check_url(url: &str) -> Result<(), ClipboardError> {
         return Err(ClipboardError::UntrustedUrl(url.to_string()));
     }
     Ok(())
+}
+
+/// A host on the allowlist can still serve something other than a GIF, and
+/// the file lands on the clipboard as an attachment. GIFs start with one of
+/// two fixed signatures.
+fn ensure_gif(bytes: &[u8]) -> Result<(), ClipboardError> {
+    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        Ok(())
+    } else {
+        Err(ClipboardError::NotAGif)
+    }
 }
 
 /// The allowlist only means something if it also holds after redirects:
@@ -172,6 +185,7 @@ async fn download_to_cache(
     }
 
     let bytes = fetch_capped(&http_client()?, url, MAX_GIF_BYTES).await?;
+    ensure_gif(&bytes)?;
 
     // Write to a temp name then rename, so a cancelled download can never
     // leave a truncated file that later copies would happily reuse.
@@ -366,7 +380,7 @@ fn html_snippet(url: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{check_url, fetch_capped, html_snippet, http_client, ClipboardError};
+    use super::{check_url, ensure_gif, fetch_capped, html_snippet, http_client, ClipboardError};
     use std::io::{Read, Write};
     use std::net::TcpListener;
 
@@ -456,5 +470,18 @@ mod tests {
         let html = html_snippet(r#"https://x.test/a.gif"><script>alert(1)</script>"#);
         assert!(!html.contains("<script>"));
         assert!(html.contains("&quot;&gt;&lt;script&gt;"));
+    }
+
+    #[test]
+    fn accepts_both_gif_signatures() {
+        assert!(ensure_gif(b"GIF89a\x01\x00").is_ok());
+        assert!(ensure_gif(b"GIF87a\x01\x00").is_ok());
+    }
+
+    #[test]
+    fn rejects_bytes_that_are_not_a_gif() {
+        assert!(ensure_gif(b"<html>").is_err());
+        assert!(ensure_gif(b"").is_err());
+        assert!(ensure_gif(b"\x89PNG\r\n").is_err());
     }
 }
