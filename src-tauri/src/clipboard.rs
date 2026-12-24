@@ -12,6 +12,8 @@
 //! it to a still frame.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::OnceLock;
 
 use tauri::Manager;
 
@@ -22,6 +24,14 @@ const MAX_GIF_BYTES: usize = 64 * 1024 * 1024;
 /// How many GIFs to keep on disk. Copying is cheap to repeat, so the cache
 /// exists to avoid re-downloading the same GIF, not to be durable.
 const MAX_CACHED_GIFS: usize = 200;
+
+/// The cache is scanned on the first download and then once per this many
+/// downloads, so the directory is not listed after every copy. The cache can
+/// overshoot MAX_CACHED_GIFS by up to this many files in between.
+const PRUNE_EVERY: usize = 20;
+
+static DOWNLOADS: AtomicUsize = AtomicUsize::new(0);
+static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 
 #[derive(Debug, thiserror::Error)]
 pub enum ClipboardError {
@@ -67,7 +77,10 @@ fn check_url(url: &str) -> Result<(), ClipboardError> {
 /// passes `check_url` could still land on loopback or the LAN. Re-check every
 /// hop and stop (surfacing the 3xx as an error) when one leaves the allowlist.
 fn http_client() -> Result<reqwest::Client, ClipboardError> {
-    reqwest::Client::builder()
+    if let Some(client) = CLIENT.get() {
+        return Ok(client.clone());
+    }
+    let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             if attempt.previous().len() >= 5 || check_url(attempt.url().as_str()).is_err() {
                 attempt.stop()
@@ -76,7 +89,8 @@ fn http_client() -> Result<reqwest::Client, ClipboardError> {
             }
         }))
         .build()
-        .map_err(|e| ClipboardError::Download(e.to_string()))
+        .map_err(|e| ClipboardError::Download(e.to_string()))?;
+    Ok(CLIENT.get_or_init(|| client).clone())
 }
 
 /// Downloads `url`, giving up as soon as the body passes `max` bytes rather
@@ -123,12 +137,13 @@ impl serde::Serialize for ClipboardError {
 }
 
 /// Downloads `url` and writes it into the app cache directory, returning the
-/// path. Reused across copies of the same GIF.
+/// path, plus the bytes when this call downloaded them. Reused across copies
+/// of the same GIF.
 async fn download_to_cache(
     app: &tauri::AppHandle,
     url: &str,
     id: &str,
-) -> Result<PathBuf, ClipboardError> {
+) -> Result<(PathBuf, Option<Vec<u8>>), ClipboardError> {
     check_url(url)?;
 
     let dir = app
@@ -153,7 +168,7 @@ async fn download_to_cache(
     let path = dir.join(format!("{safe_id}.gif"));
 
     if path.exists() {
-        return Ok(path);
+        return Ok((path, None));
     }
 
     let bytes = fetch_capped(&http_client()?, url, MAX_GIF_BYTES).await?;
@@ -164,9 +179,14 @@ async fn download_to_cache(
     std::fs::write(&tmp, &bytes)?;
     std::fs::rename(&tmp, &path)?;
 
-    prune_cache(&dir);
+    if DOWNLOADS
+        .fetch_add(1, Ordering::Relaxed)
+        .is_multiple_of(PRUNE_EVERY)
+    {
+        prune_cache(&dir);
+    }
 
-    Ok(path)
+    Ok((path, Some(bytes)))
 }
 
 /// Drops the oldest GIFs once the cache exceeds MAX_CACHED_GIFS. Best effort:
@@ -203,8 +223,14 @@ pub async fn copy_gif(
     url: String,
     id: String,
 ) -> Result<(), ClipboardError> {
-    let path = download_to_cache(&app, &url, &id).await?;
-    platform::write_gif_to_clipboard(&path, &url)
+    let (path, bytes) = download_to_cache(&app, &url, &id).await?;
+    #[cfg(target_os = "macos")]
+    return platform::write_gif_to_clipboard(&path, &url, bytes.as_deref());
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = bytes;
+        platform::write_gif_to_clipboard(&path, &url)
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -216,8 +242,19 @@ mod platform {
     };
     use objc2_foundation::{NSArray, NSData, NSString, NSURL};
 
-    pub fn write_gif_to_clipboard(path: &Path, url: &str) -> Result<(), ClipboardError> {
-        let bytes = std::fs::read(path)?;
+    pub fn write_gif_to_clipboard(
+        path: &Path,
+        url: &str,
+        downloaded: Option<&[u8]>,
+    ) -> Result<(), ClipboardError> {
+        let read;
+        let bytes = match downloaded {
+            Some(bytes) => bytes,
+            None => {
+                read = std::fs::read(path)?;
+                &read
+            }
+        };
 
         autoreleasepool(|_| {
             let pb = NSPasteboard::generalPasteboard();
@@ -247,7 +284,7 @@ mod platform {
 
             // Raw GIF bytes, for apps that read image data directly and can
             // cope with an animated one.
-            let data = NSData::with_bytes(&bytes);
+            let data = NSData::with_bytes(bytes);
             pb.setData_forType(Some(&data), &gif_ty);
 
             // HTML for rich-text targets (mail, docs) — they fetch the remote
