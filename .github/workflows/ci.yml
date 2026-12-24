@@ -123,7 +123,7 @@ jobs:
           key: tauri-driver-${{ runner.os }}-${{ env.TAURI_DRIVER_VERSION }}
 
       - if: steps.tauri-driver-cache.outputs.cache-hit != 'true'
-        run: cargo install tauri-driver --locked --version "$TAURI_DRIVER_VERSION"
+        run: cargo install tauri-driver --locked --force --version "$TAURI_DRIVER_VERSION"
 
       - run: npm ci
 
