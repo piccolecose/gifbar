@@ -6,10 +6,9 @@ use tauri::{
     image::Image,
     menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager,
+    Emitter, Manager,
 };
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_updater::UpdaterExt;
 
 mod clipboard;
 mod placement;
@@ -67,6 +66,11 @@ fn toggle_main_window(app: &tauri::AppHandle, icon: Option<tauri::Rect>) {
     }
 }
 
+#[tauri::command]
+fn restart(app: tauri::AppHandle) {
+    app.restart()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Wayland compositors ignore set_position; XWayland honours it.
@@ -91,7 +95,7 @@ pub fn run() {
             Some(vec![]),
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![clipboard::copy_gif])
+        .invoke_handler(tauri::generate_handler![clipboard::copy_gif, restart])
         .setup(|app| {
             // Hide from dock — this is a menu-bar-only app
             #[cfg(target_os = "macos")]
@@ -103,9 +107,16 @@ pub fn run() {
             let toggle = MenuItemBuilder::new("Open GifBar")
                 .id("toggle")
                 .build(app)?;
+            let check_updates = MenuItemBuilder::new("Check for updates…")
+                .id("check-updates")
+                .build(app)?;
             let quit = MenuItemBuilder::new("Quit GifBar").id("quit").build(app)?;
 
-            let menu = MenuBuilder::new(app).item(&toggle).item(&quit).build()?;
+            let menu = MenuBuilder::new(app)
+                .item(&toggle)
+                .item(&check_updates)
+                .item(&quit)
+                .build()?;
 
             // Build the tray icon using the icon embedded at compile time
             let tray_icon = Image::from_bytes(include_bytes!("../icons/tray-icon.png"))?;
@@ -115,6 +126,12 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "toggle" => toggle_main_window(app, None),
+                    "check-updates" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            show_main_window(app, &window, None);
+                        }
+                        let _ = app.emit("check-updates", ());
+                    }
                     "quit" => {
                         app.exit(0);
                     }
@@ -145,16 +162,6 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.hide();
             }
-
-            // Check for updates in the background
-            let handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                if let Ok(updater) = handle.updater() {
-                    if let Ok(Some(update)) = updater.check().await {
-                        let _ = update.download_and_install(|_, _| {}, || {}).await;
-                    }
-                }
-            });
 
             Ok(())
         })
