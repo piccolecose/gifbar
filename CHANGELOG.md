@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.3.4](https://github.com/piccolecose/gifbar/compare/v2.3.3...v2.3.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** bump e2e minimatch to 11.0.18 to clear high alert ([#343](https://github.com/piccolecose/gifbar/issues/343)) ([26d326b](https://github.com/piccolecose/gifbar/commit/26d326b8f1cb6911c406d18a2348e2a0cd9d8d0c))
+* ignore stale search results and reset the copied timer ([#352](https://github.com/piccolecose/gifbar/issues/352)) ([e263126](https://github.com/piccolecose/gifbar/commit/e263126c9f228bd14793205c7fa099c610baa117))
+* tighten webview permissions, check downloads are GIFs, cap search length ([#356](https://github.com/piccolecose/gifbar/issues/356)) ([c5f750a](https://github.com/piccolecose/gifbar/commit/c5f750a74217c84743cc8e5fc5fbf88e6fb9f861))
+* **tray:** place the popup under the tray icon, dismiss it after copy, copy the GIF file on Linux ([#344](https://github.com/piccolecose/gifbar/issues/344)) ([4c6a972](https://github.com/piccolecose/gifbar/commit/4c6a97218a8d8a819b1b5cd8f1a461b9c9971d99))
+
+
+### Performance
+
+* copy a smaller GIF rendition ([#354](https://github.com/piccolecose/gifbar/issues/354)) ([69dfa64](https://github.com/piccolecose/gifbar/commit/69dfa642e8354e5206ad84ff6a142615037ed414))
+* reuse one HTTP client and skip redundant work on copy ([#353](https://github.com/piccolecose/gifbar/issues/353)) ([479f5a9](https://github.com/piccolecose/gifbar/commit/479f5a9c1c32d2ed05fbbd64d212c014a36176f6))
+
+
+### Dependencies & Build
+
+* **deps:** bump @wdio/local-runner from 9.33.1 to 10.2.0 in /e2e ([#339](https://github.com/piccolecose/gifbar/issues/339)) ([fe22ab1](https://github.com/piccolecose/gifbar/commit/fe22ab1e62b2a9eebf086bdaa81d2abac87eef95))
+* **deps:** bump @wdio/spec-reporter from 9.33.1 to 10.2.0 in /e2e ([#338](https://github.com/piccolecose/gifbar/issues/338)) ([fc9cc03](https://github.com/piccolecose/gifbar/commit/fc9cc03c524cab5c3e6bb8994a418967bc63629a))
+* **deps:** bump the cargo group in /src-tauri with 5 updates ([#336](https://github.com/piccolecose/gifbar/issues/336)) ([671ba82](https://github.com/piccolecose/gifbar/commit/671ba820bb5be8e264f48f3225bb523d3090da1e))
+* **deps:** bump the npm group across 2 directories with 10 updates ([#337](https://github.com/piccolecose/gifbar/issues/337)) ([fe107fa](https://github.com/piccolecose/gifbar/commit/fe107fa73ba9ded48ccc85b7f166bd6f1bc27d3c))
+
+
+### Documentation
+
+* add AGENTS.md for coding agents ([#350](https://github.com/piccolecose/gifbar/issues/350)) ([4c76c4a](https://github.com/piccolecose/gifbar/commit/4c76c4a7da214a6d8a8b4664dac82bf929d16674))
+
+
+### CI/CD
+
+* **deps:** bump the actions group with 7 updates ([#342](https://github.com/piccolecose/gifbar/issues/342)) ([be10d78](https://github.com/piccolecose/gifbar/commit/be10d78baa21a8821260b139e2bcb98a34d5ac17))
+* **e2e:** reinstall the pinned tauri-driver over the runner image's copy ([#351](https://github.com/piccolecose/gifbar/issues/351)) ([7804c51](https://github.com/piccolecose/gifbar/commit/7804c5138e7473030dfbbefe481c3440343184db))
+* fix format gate, upgrade deps, add dependabot config, pin e2e security deps ([#330](https://github.com/piccolecose/gifbar/issues/330)) ([a6e41f7](https://github.com/piccolecose/gifbar/commit/a6e41f7b682f057112873a06193a25b49703a2c5))
+* pin semantic PR action to a SHA and run on pull_request ([#346](https://github.com/piccolecose/gifbar/issues/346)) ([aebe2ed](https://github.com/piccolecose/gifbar/commit/aebe2ed84a2d79ee398406903148404577115ea5))
+
+
+### Maintenance
+
+* **deps:** upgrade JS and Rust dependencies ([#355](https://github.com/piccolecose/gifbar/issues/355)) ([aa69a1a](https://github.com/piccolecose/gifbar/commit/aa69a1ae04c94fee74c62d52005952f62c026a7d))
+
 ## [2.3.3](https://github.com/piccolecose/gifbar/compare/v2.3.2...v2.3.3) (2026-11-25)
 
 
