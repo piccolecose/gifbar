@@ -4,6 +4,7 @@ import App from "./App.svelte";
 import { trending, search } from "./lib/gif-api.js";
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { check } from "@tauri-apps/plugin-updater";
 
 vi.mock("./lib/gif-api.js", () => ({
   trending: vi.fn(),
@@ -18,7 +19,18 @@ vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: vi.fn(() => Promise.resolve()),
 }));
 
-const { hide } = vi.hoisted(() => ({ hide: vi.fn() }));
+const { hide, listeners } = vi.hoisted(() => ({ hide: vi.fn(), listeners: {} }));
+
+vi.mock("@tauri-apps/plugin-updater", () => ({
+  check: vi.fn(),
+}));
+
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn((event, handler) => {
+    listeners[event] = handler;
+    return Promise.resolve(() => {});
+  }),
+}));
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ hide }),
@@ -34,6 +46,7 @@ const gif = (id) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  check.mockResolvedValue(null);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -146,5 +159,82 @@ describe("App", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("App updates", () => {
+  beforeEach(() => {
+    trending.mockResolvedValue([]);
+  });
+
+  const update = (overrides = {}) => ({
+    version: "9.9.9",
+    downloadAndInstall: vi.fn(() => Promise.resolve()),
+    ...overrides,
+  });
+
+  it("shows a banner when an update is available", async () => {
+    check.mockResolvedValue(update());
+    render(App);
+
+    expect(await screen.findByText("GifBar 9.9.9 is available")).toBeInTheDocument();
+  });
+
+  it("downloads and installs the update, then restarts", async () => {
+    const available = update();
+    check.mockResolvedValue(available);
+    render(App);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Install & restart" }));
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("restart"));
+    expect(available.downloadAndInstall.mock.invocationCallOrder[0]).toBeLessThan(
+      invoke.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("shows no banner on launch when there is no update", async () => {
+    render(App);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.queryByText("You're up to date")).not.toBeInTheDocument();
+    expect(screen.queryByText(/is available/)).not.toBeInTheDocument();
+  });
+
+  it("says you're up to date for 3 seconds after a manual check", async () => {
+    render(App);
+    await waitFor(() => expect(listeners["check-updates"]).toBeTypeOf("function"));
+
+    vi.useFakeTimers();
+    try {
+      listeners["check-updates"]();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(screen.getByText("You're up to date")).toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(screen.queryByText("You're up to date")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the error when the check fails", async () => {
+    check.mockRejectedValue(new Error("feed unreachable"));
+    render(App);
+
+    expect(await screen.findByText(/feed unreachable/)).toBeInTheDocument();
+  });
+
+  it("shows the error and does not restart when the install fails", async () => {
+    check.mockResolvedValue(
+      update({ downloadAndInstall: vi.fn(() => Promise.reject(new Error("bad signature"))) }),
+    );
+    render(App);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Install & restart" }));
+
+    expect(await screen.findByText(/bad signature/)).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalledWith("restart");
   });
 });

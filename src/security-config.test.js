@@ -23,6 +23,7 @@ describe("webview security config", () => {
       "core:default",
       "clipboard-manager:allow-write-text",
       "core:window:allow-hide",
+      "updater:default",
     ]);
   });
 });
