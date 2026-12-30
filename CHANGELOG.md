@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/piccolecose/gifbar/compare/v2.3.4...v2.4.0) (2026-12-30)
+
+
+### Features
+
+* **updater:** prompt before installing updates and add Check for updates to the tray ([#362](https://github.com/piccolecose/gifbar/issues/362)) ([dd4307c](https://github.com/piccolecose/gifbar/commit/dd4307c8aefda3f40f8f0cad2a442566c8641db6))
+
+
+### Dependencies & Build
+
+* **deps:** bump the npm group across 2 directories with 2 updates ([#360](https://github.com/piccolecose/gifbar/issues/360)) ([63376f1](https://github.com/piccolecose/gifbar/commit/63376f16a8b1337d903e674386b282412aa49ed6))
+
 ## [2.3.4](https://github.com/piccolecose/gifbar/compare/v2.3.3...v2.3.4) (2026-12-24)
 
 
