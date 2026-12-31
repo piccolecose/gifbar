@@ -17,6 +17,9 @@
     },
     "basic-ftp": "6.2.4",
     "minimatch": "11.0.18",
+    "mocha": {
+      "glob": "14.0.6"
+    },
     "serialize-javascript": "7.1.3"
   }
 }
